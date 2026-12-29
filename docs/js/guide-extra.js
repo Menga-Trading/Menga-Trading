@@ -107,9 +107,10 @@ ${fig(line('M6 40L28 62L48 50L74 98L96 84L122 122L148 96L170 108L200 66L226 78L2
 export const CHAPTERS = [
   ['Le basi', ['base', 'mercato', 'broker', 'direzione', 'ordini']],
   ['Come funziona la leva', ['leva', 'margine', 'strumenti', 'costi']],
-  ['Capire se sale o scende', ['prevedere', 'fondamentale', 'tecnica', 'indicatori', 'notizie', 'motori']],
+  ['Capire se sale o scende', ['prevedere', 'ricchi', 'fondamentale', 'tecnica', 'indicatori', 'notizie', 'motori']],
   ['Gestire il rischio', ['rischio', 'aspettativa', 'piano', 'testa']],
-  ['Usare soldi veri con prudenza', ['regole', 'truffe', 'tasse', 'alternative']],
+  ['Usare soldi veri con prudenza', ['regole', 'truffe', 'tasse']],
+  ['Investire nel tempo, senza leva', ['investire', 'alternative', 'composto', 'diversificare', 'etf', 'obbligazioni', 'costi-invest', 'primi-passi']],
 ];
 
 export const EXTRA_GLOSSARY = [

@@ -1,6 +1,7 @@
 import * as E from './engine.js';
 import { LESSONS, CHAPTERS, GLOSSARY, SOURCES, CHECKS } from './guide.js';
 import { OPTIONS, HORIZONS, COMPARE_SOURCES, CHECKED, afterYear } from './compare.js';
+import { savings } from './guide-invest.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'menga.v1';
@@ -362,6 +363,40 @@ $('lessons').addEventListener('click', e => {
   p.className = right ? 'up' : 'down';
   if (right) { app.quiz[l.id] = true; save(); renderGuide(); }
 });
+// Mille persone a testa o croce
+const TOSSES = 7;
+let coins = null;
+function renderCoins() {
+  const { alive, n } = coins, left = alive.filter(Boolean).length, end = n === TOSSES || !left;
+  const text = n === 0 ? 'Mille persone, 1.000 € a testa.' : left === 0 ? `Dopo ${n} lanci non è rimasto nessuno. Succede: riprova.`
+    : `Dopo ${n} ${n === 1 ? 'lancio' : 'lanci'} ${left === 1 ? 'resta 1 persona' : `restano ${left} persone`}, con ${eur0(1000 * 2 ** n)} ${left === 1 ? '' : 'a testa'}.`;
+  $('coins').innerHTML = `<p aria-live="polite"><b>${text}</b>${end && left ? ' Solo fortuna, nessun metodo.' : ''}</p><div class="crowd" aria-hidden="true">${alive.map(a => `<i${a ? ' class="on"' : ''}></i>`).join('')}</div>
+    <div class="gbtn">${end ? '<button class="main" data-c="again">Ricomincia</button>' : '<button class="main" data-c="toss">Lancia la moneta</button>'}</div>`;
+}
+const newCoins = () => { coins = { alive: Array(1000).fill(true), n: 0 }; };
+newCoins(); renderCoins();
+$('coins').addEventListener('click', e => {
+  const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
+  if (c === 'again') newCoins(); else { coins.alive = coins.alive.map(a => a && Math.random() < 0.5); coins.n++; }
+  renderCoins(); $('coins').querySelector('button').focus({ preventScroll: true });
+});
+
+// Calcolatore del risparmio mensile
+$('pac').innerHTML = `<div class="pair"><label class="field" for="pacm"><span>Ogni mese, in euro</span><input type="number" id="pacm" inputmode="decimal" min="1" step="any"></label>
+  <label class="field" for="pacy"><span>Per <b id="pacyout"></b></span><input type="range" id="pacy" min="1" max="40"></label></div><div id="pacbars"></div><p id="pactext" aria-live="polite"></p>`;
+app.ui.pac ??= { m: '100', y: 20 };
+$('pacm').value = app.ui.pac.m; $('pacy').value = app.ui.pac.y;
+function renderPac() {
+  const m = Math.max(0, Number(app.ui.pac.m) || 0), y = app.ui.pac.y, paid = m * 12 * y;
+  const rows = [['Hai versato', paid], ['Rende −2%', savings(m, y, -0.02)], ['Rende 2%', savings(m, y, 0.02)], ['Rende 5%', savings(m, y, 0.05)]], top = Math.max(1, ...rows.map(r => r[1]));
+  $('pacyout').textContent = `${y} ${y === 1 ? 'anno' : 'anni'}`;
+  $('pacbars').innerHTML = rows.map(([l, v], i) => bar(l, v / top, eur0(v), i === 0 ? 'var(--soft)' : '')).join('');
+  $('pactext').textContent = `Sono tre esempi di rendimento medio annuo, prima di tasse e costi, non previsioni. Attenzione ai prezzi: se salissero del 2% l’anno, tra ${y} ${y === 1 ? 'anno' : 'anni'} ${eur0(rows[3][1])} comprerebbero quanto ${eur0(rows[3][1] / 1.02 ** y)} di oggi.`;
+}
+renderPac();
+$('pacm').addEventListener('input', e => { app.ui.pac.m = e.target.value; renderPac(); save(); });
+$('pacy').addEventListener('input', e => { app.ui.pac.y = Number(e.target.value); renderPac(); save(); });
+
 // Esercizio: grafici casuali, si prova a indovinare il seguito
 const ROUNDS = 10;
 let game = null;

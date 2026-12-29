@@ -1,7 +1,7 @@
 // Prima la rete, poi la copia salvata: così gli aggiornamenti arrivano subito.
-const CACHE = 'menga-trading-v3';
+const CACHE = 'menga-trading-v4';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/guide.js', 'js/guide-extra.js', 'js/compare.js', 'manifest.webmanifest', 'icons/icon-192.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/guide.js', 'js/guide-extra.js', 'js/guide-invest.js', 'js/compare.js', 'manifest.webmanifest', 'icons/icon-192.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

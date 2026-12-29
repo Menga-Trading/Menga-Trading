@@ -1,3 +1,4 @@
+import { INVEST, INVEST_GLOSSARY } from './guide-invest.js';
 import { EXTRA, CHAPTERS, EXTRA_GLOSSARY, EXTRA_SOURCES } from './guide-extra.js';
 export { CHAPTERS };
 
@@ -80,7 +81,7 @@ const BASE = [
     q: 'Usi un broker estero che non trattiene le tasse. Chi le dichiara?', a: ['Il broker', 'Io', 'Nessuno, se il conto è all’estero'], ok: 1, why: 'Nel regime dichiarativo tocca a te, compreso il quadro RW per il conto estero.' },
 ];
 
-export const LESSONS = CHAPTERS.flatMap(c => c[1]).map(id => [...BASE, ...EXTRA].find(l => l.id === id));
+export const LESSONS = CHAPTERS.flatMap(c => c[1]).map(id => [...BASE, ...EXTRA, ...INVEST].find(l => l.id === id));
 
 export const GLOSSARY = [
   ['Broker', 'Società autorizzata che esegue i tuoi ordini e tiene il tuo conto.'],
@@ -106,6 +107,7 @@ export const GLOSSARY = [
   ['Take profit', 'Ordine che chiude la posizione quando il guadagno arriva al livello scelto.'],
   ['Volatilità', 'Quanto oscilla un prezzo. Più è alta, meno leva è prudente usare.'],
   ...EXTRA_GLOSSARY,
+  ...INVEST_GLOSSARY,
 ].sort((a, b) => a[0].localeCompare(b[0], 'it'));
 
 export const SOURCES = [
