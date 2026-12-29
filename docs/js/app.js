@@ -237,25 +237,56 @@ function guidedHtml() {
     <li>L’app blocca ${eur(o.margin)} del tuo conto come garanzia (il margine) e con leva ${o.lev} ne muove ${eur(v.notional)}.</li></ul>
     ${acts('<button class="main" data-a="open">Inizia la prova</button>' + back)}`;
 }
+let reveal = false; // i passaggi compaiono uno alla volta solo subito dopo un'azione
+const stepsHtml = (title, list) => `<h3>${title}</h3><ol class="steps${reveal ? ' reveal' : ''}">${list.map(([b, t], i) => `<li style="--i:${i}"><b>${b}</b>${t}</li>`).join('')}</ol>`;
+const updown = n => (n >= 0 ? 'salito' : 'sceso');
+const nightsText = e => `${e.nightCount} ${e.nightCount === 1 ? 'notte' : 'notti'}`;
 function followHtml(p, acts) {
-  const s = app.sim, n = E.pnl(s, p) - p.nights, x = E.exitPrice(s, p), move = x / p.entry - 1;
+  const s = app.sim, m = E.market(p.market), x = E.exitPrice(s, p), e = E.explain(p, x), P = n => px(p.market, n), n = e.net;
   const at = Math.max(0, Math.min(1, (x - p.stop) / (p.take - p.stop))) * 100, days = Math.floor((s.t - p.opened) / E.STEPS_PER_DAY);
-  const first = s.t === p.opened;
-  const text = first ? `Sei dentro. Parti con ${eur(-n)} di perdita: è lo spread, il costo per entrare. Ora fai passare un giorno.`
-    : `Da quando sei entrato il prezzo è ${move >= 0 ? 'salito' : 'sceso'} (${spct(move)}). Tu avevi puntato sul ${p.dir > 0 ? 'rialzo' : 'ribasso'}, quindi ${n >= 0 ? 'per ora guadagni' : 'per ora perdi'}.`;
-  return `<p class="step">${first ? 'Prova iniziata' : `${days} ${days === 1 ? 'giorno passato' : 'giorni passati'}`}</p><h2>${first ? 'La tua posizione è aperta' : `${n >= 0 ? 'Stai guadagnando' : 'Stai perdendo'} <span class="${tone(n)}">${eur(Math.abs(n))}</span>`}</h2><p>${text}</p>
-    <div class="gauge"><div><u style="left:33.3%"></u><i style="left:${at.toFixed(1)}%"></i></div><p><span>Esci in perdita<br>circa ${eur0(-Math.abs(p.notional * (p.stop / p.entry - 1)))}</span><span style="text-align:right">Esci in guadagno<br>circa +${eur0(Math.abs(p.notional * (p.take / p.entry - 1)))}</span></p></div>
-    <p>Il pallino è il prezzo di adesso, la tacca è dove sei entrato. Se tocca un estremo, l’app chiude da sola.</p>
-    ${acts('<button class="main" data-a="day">Fai passare un giorno</button><button data-a="close">Esci adesso</button>')}`;
+  const first = s.t === p.opened, prev = app.ui.prev, up = p.dir > 0;
+  const loss = eur0(Math.abs(p.notional * (p.stop / p.entry - 1))), gain = eur0(Math.abs(p.notional * (p.take / p.entry - 1)));
+  const stopPct = nf(1).format(Math.abs(p.stop / p.entry - 1) * 100);
+  const steps = first ? [
+    ['Calcolo quanto muovere', `Accetti di perdere ${loss} se il prezzo ti va contro del ${stopPct}%. ${loss} sono il ${stopPct}% di circa ${eur0(p.notional)}: è la cifra che muovo per te (l’esposizione).`],
+    ['Blocco la garanzia', `Con leva ${p.lev} non servono tutti: ${eur0(p.notional)} diviso ${p.lev} fa ${eur0(p.margin)}. Li tengo fermi sul conto finché non esci (il margine).`],
+    [up ? 'Compro' : 'Vendo', `Entro al prezzo di ${P(p.entry)}. ${up ? 'Guadagni se da qui sale.' : 'Vendo senza possedere, per ricomprare dopo: guadagni se da qui scende.'} Se uscissi subito perderesti ${eur(-n)}: è lo spread, il costo per entrare.`],
+    ['Metto le due uscite', `Una a ${P(p.stop)} per fermare la perdita (stop loss), una a ${P(p.take)} per incassare il guadagno (take profit). Da qui in poi le controllo io.`],
+  ] : [
+    ['Guardo il prezzo', `${prev ? `Prima era ${P(prev.x)}, adesso è ${P(x)}: è ${updown(x - prev.x)}.` : `Adesso è ${P(x)}.`} Tu hai puntato sul ${up ? 'rialzo' : 'ribasso'}${prev ? `, quindi oggi è andata ${(x - prev.x) * p.dir >= 0 ? 'dalla tua parte' : 'contro di te'}` : ''}.`],
+    ['Lo confronto con l’ingresso', `Sei entrato a ${P(p.entry)}, quindi in tutto il prezzo è ${updown(e.move)} (${spct(e.move)}).`],
+    ['Lo trasformo in euro', `Applico quella percentuale ai ${eur0(p.notional)} che muovi, non solo ai ${eur0(p.margin)} bloccati. Fa circa ${signed(e.gross)}. È qui che la leva ingrandisce il risultato.`],
+    ['Tolgo gli interessi', `Ogni notte costa ${eur((p.notional * m.night) / 365)}. Finora ${nightsText(e)}: ${eur(e.nights)}.`],
+    ['Faccio il totale', `${signed(e.gross)} meno ${eur(e.nights)} fa <b>${signed(n)}</b>.${prev ? ` Prima eri a ${signed(prev.net)}.` : ''} I centesimi sono arrotondati.`],
+    ['Controllo le uscite', `Lo stop è a ${P(p.stop)} e l’obiettivo a ${P(p.take)}. Il prezzo non ha toccato nessuno dei due, quindi resti dentro.`],
+  ];
+  return `<p class="step">${first ? 'Prova iniziata' : `${days} ${days === 1 ? 'giorno passato' : 'giorni passati'}`}</p><h2>${first ? 'La tua posizione è aperta' : `${n >= 0 ? 'Stai guadagnando' : 'Stai perdendo'} <span class="${tone(n)}">${eur(Math.abs(n))}</span>`}</h2>
+    <div class="gauge"><div><u style="left:33.3%"></u><i style="left:${at.toFixed(1)}%"></i></div><p><span>Esci in perdita<br>circa -${loss}</span><span style="text-align:right">Esci in guadagno<br>circa +${gain}</span></p></div>
+    ${first ? '<p>Il pallino è il prezzo di adesso, la tacca è dove sei entrato. Se tocca un estremo, l’app chiude da sola.</p>' : ''}
+    ${stepsHtml(first ? 'Cosa ho fatto per aprirla' : 'Cosa ho fatto oggi', steps)}
+    ${acts('<button class="main" data-a="day">Fai passare un giorno</button><button data-a="close">Esci adesso</button>').replace('acts', 'acts stick')}`;
 }
 function resultHtml(c, acts) {
-  const won = c.net > 0, planned = app.ui.gloss;
-  const why = c.reason === 'stop' ? (-(c.net + c.costs) > planned * 1.05 ? `Il prezzo è andato contro di te e ha superato lo stop con un salto, quindi hai perso un po’ più dei ${eur0(planned)} previsti. Succede anche nei mercati veri.` : `Il prezzo è andato contro di te e lo stop ti ha fatto uscire vicino ai ${eur0(planned)} che avevi deciso. Lo stop ha fatto il suo lavoro.`)
-    : c.reason === 'take' ? 'Il prezzo è andato dalla tua parte fino all’obiettivo e l’app ha chiuso da sola. Qui è stato un caso: non vuol dire che la prossima andrà uguale.'
+  const won = c.net > 0, planned = app.ui.gloss, P = n => px(c.market, n);
+  const jumped = c.reason === 'stop' && -(c.net + c.costs) > planned * 1.05;
+  const why = c.reason === 'stop' ? (jumped ? `Il prezzo ha superato lo stop con un salto, quindi hai perso un po’ più dei ${eur0(planned)} previsti. Succede anche nei mercati veri.` : `Lo stop ti ha fatto uscire vicino ai ${eur0(planned)} che avevi deciso. Ha fatto il suo lavoro.`)
+    : c.reason === 'take' ? 'Qui è stato un caso: non vuol dire che la prossima andrà uguale.'
     : c.reason === 'forzata' ? 'Il conto non bastava più a garantire la posizione, quindi è stata chiusa d’ufficio.'
     : won ? 'Sei uscito prima dell’obiettivo e hai tenuto quello che c’era.' : 'Sei uscito prima dello stop, quindi hai perso meno del massimo che avevi deciso.';
+  let steps = '';
+  if (c.notional) {
+    const e = E.explain(c, c.exit);
+    const exitWhy = { stop: `Il prezzo è arrivato a ${P(c.exit)} e ha raggiunto lo stop, che era a ${P(c.stop)}.`, take: `Il prezzo è arrivato a ${P(c.exit)} e ha raggiunto l’obiettivo, che era a ${P(c.take)}.`, manuale: `Mi hai chiesto di uscire e il prezzo era ${P(c.exit)}.`, forzata: `Il prezzo è arrivato a ${P(c.exit)} e la garanzia non bastava più.` }[c.reason];
+    steps = stepsHtml('Cosa ho fatto per chiuderla', [
+      ['Vedo che è ora di uscire', exitWhy],
+      [c.dir > 0 ? 'Rivendo' : 'Ricompro', `Eri entrato a ${P(c.entry)}: il prezzo è ${updown(e.move)} (${spct(e.move)}). Tu puntavi sul ${c.dir > 0 ? 'rialzo' : 'ribasso'}.`],
+      ['Lo trasformo in euro', `Applico la percentuale ai ${eur0(c.notional)} che muovevi: circa ${signed(e.gross)}. Dentro c’è già lo spread.`],
+      ['Tolgo gli interessi', e.nightCount ? `${nightsText(e)}: ${eur(e.nights)}. Risultato finale <b>${signed(c.net)}</b>.` : `Non è passata nessuna notte, quindi niente. Risultato finale <b>${signed(c.net)}</b>.`],
+      ['Libero la garanzia', `I ${eur0(c.margin)} bloccati tornano disponibili. Adesso hai ${eur(E.equity(app.sim))}.`],
+    ]);
+  }
   return `<p class="step">Prova finita</p><h2>${won ? 'Hai guadagnato' : 'Hai perso'} <span class="${tone(c.net)}">${eur(Math.abs(c.net))}</span> virtuali</h2><p>${why}</p>
-    <p>Il risultato comprende già ${eur(c.costs)} di costi: lo spread e gli interessi di ogni notte.</p>${acts('<button class="main" data-a="again">Fai un’altra prova</button>')}`;
+    ${steps}${acts('<button class="main" data-a="again">Fai un’altra prova</button>').replace('acts', 'acts stick')}`;
 }
 $('modes').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -264,7 +295,12 @@ $('modes').addEventListener('click', e => {
 $('guided').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const u = app.ui, v = b.dataset.v, a = b.dataset.a;
-  if (a === 'day') { advance(E.STEPS_PER_DAY); $('guided').querySelector('button.main')?.focus({ preventScroll: true }); return; }
+  if (a === 'day') {
+    const p = app.sim.positions.find(x => x.id === u.gid);
+    u.prev = { x: E.exitPrice(app.sim, p), net: E.pnl(app.sim, p) - p.nights };
+    reveal = true; advance(E.STEPS_PER_DAY); reveal = false;
+    $('guided').querySelector('button.main')?.focus({ preventScroll: true }); scrollTo(0, 0); return;
+  }
   if (a === 'market') { u.market = v; u.gstep = 2; fillTicket(); }
   if (a === 'dir') { u.gdir = Number(v); u.gstep = 3; }
   if (a === 'loss') { u.gloss = Number(v); u.gstep = 4; }
@@ -274,9 +310,9 @@ $('guided').addEventListener('click', e => {
   if (a === 'open') {
     const errors = E.open(app.sim, E.guidedOrder(u.market, u.gdir, u.gloss));
     if (errors.length) return toast(errors[0]);
-    u.gid = app.sim.positions.at(-1).id;
+    u.gid = app.sim.positions.at(-1).id; u.prev = null;
   }
-  save(); renderSim(); scrollTo(0, 0);
+  reveal = a === 'open' || a === 'close'; save(); renderSim(); reveal = false; scrollTo(0, 0);
 });
 
 // Rischio

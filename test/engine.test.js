@@ -101,3 +101,18 @@ test('prova guidata: ordine valido e perdita vicina a quella scelta', () => {
     assert.ok(v.forced > o.stop / 100);
   }
 });
+test('la spiegazione torna con i conti del motore, giorno per giorno e alla chiusura', () => {
+  for (let seed = 0; seed < 30; seed++) {
+    const s = E.newState(seed), start = s.balance;
+    E.open(s, E.guidedOrder(E.MARKETS[seed % 6].id, seed % 2 ? 1 : -1, 100));
+    for (let d = 1; d < 200 && s.positions.length; d++) {
+      for (let i = 0; i < E.STEPS_PER_DAY; i++) E.step(s);
+      if (!s.positions.length) break;
+      const p = s.positions[0], e = E.explain(p, E.exitPrice(s, p));
+      assert.equal(e.nightCount, d);
+      near(e.net, E.equity(s) - start);
+    }
+    const c = s.closed[0], e = E.explain(c, c.exit);
+    near(e.net, c.net); near(s.balance, start + e.net);
+  }
+});

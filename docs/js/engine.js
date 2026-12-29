@@ -94,7 +94,8 @@ export function close(s, id, reason = 'manuale') {
   s.balance += gross;
   if (!s.positions.length && s.balance < 0) s.balance = 0; // protezione dal saldo negativo
   const c = { id: p.id, market: p.market, dir: p.dir, lev: p.lev, margin: p.margin, entry: p.entry, exit, reason,
-    hadStop: p.stop !== null, costs: p.nights + p.spread, net: gross - p.nights, opened: p.opened, closed: s.t, equityAtOpen: p.equityAtOpen };
+    hadStop: p.stop !== null, costs: p.nights + p.spread, net: gross - p.nights, opened: p.opened, closed: s.t, equityAtOpen: p.equityAtOpen,
+    notional: p.notional, nights: p.nights, stop: p.stop, take: p.take };
   s.closed.push(c);
   return c;
 }
@@ -157,4 +158,15 @@ export function guidedOrder(id, dir, loss) {
   const m = market(id), lev = Math.min(5, m.max);
   const stop = Math.round((m.vol / Math.sqrt(252)) * 2 * 1000) / 10; // circa due giornate tipiche
   return { market: id, dir, lev, stop, take: stop * 2, margin: Math.round(loss / (stop / 100) / lev) };
+}
+/** I numeri da spiegare per una posizione, aperta (prezzo di adesso) o chiusa (prezzo di uscita). */
+export function explain(p, x) {
+  const m = market(p.market);
+  return {
+    move: x / p.entry - 1,
+    gross: p.notional * p.dir * (x / p.entry - 1),
+    nights: p.nights,
+    nightCount: Math.round(p.nights / ((p.notional * m.night) / 365)),
+    net: p.notional * p.dir * (x / p.entry - 1) - p.nights,
+  };
 }
