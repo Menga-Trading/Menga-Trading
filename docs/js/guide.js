@@ -45,9 +45,13 @@ export const LESSONS = [
 <p>Una regola diffusa tra chi opera con metodo: su ogni operazione rischiare al massimo l’<b>1% del capitale</b>, al limite il 2%. Con 10.000 € sono 100 €.</p>
 <p>L’ordine giusto delle decisioni è questo:</p>
 <ol><li>dove metto lo <b>stop loss</b>, cioè il prezzo a cui ammetto di aver sbagliato;</li><li>quanti euro accetto di perdere;</li><li>da questi due numeri ricavo la dimensione della posizione.</li></ol>
-<p>Rischio 100 € e metto lo stop al 2%: posso muovere 5.000 €. Con leva 10 servono 500 € di margine. Nel simulatore lo calcola il pulsante “Rischia solo l’1%”.</p>
+<p>Un esempio con 10.000 € sul conto:</p>
+<ol><li>Accetto di perdere l’1%, cioè <b>100 €</b>.</li><li>Metto lo stop al 2%: se il prezzo va contro di me del 2%, esco.</li><li>Mi chiedo: di quale cifra 100 € sono il 2%? Di <b>5.000 €</b>. È quanto posso muovere.</li></ol>
+<p>Controprova: muovo 5.000 €, il prezzo scende del 2%, perdo 100 €. Proprio quello che avevo deciso.</p>
+<p>Il conto da fare è: euro che accetto di perdere, diviso la percentuale dello stop, per 100. Quindi 100 : 2 × 100 = 5.000.</p>
+<p>La leva entra solo alla fine: per muovere 5.000 € con leva 10 il broker blocca 500 € di margine. La perdita allo stop resta 100 €. Nel simulatore fa tutto il pulsante “Rischia solo l’1%”.</p>
 <p>Lo stop loss non è una garanzia. Se il mercato riapre molto più in basso, vieni chiuso a quel prezzo.</p>`,
-    q: 'Hai 5.000 €, rischi l’1% e metti lo stop al 5%. Quanto puoi muovere?', a: ['250 €', '1.000 €', '5.000 €'], ok: 1, why: 'L’1% di 5.000 è 50 €. 50 € diviso 5% fa 1.000 € di esposizione.' },
+    q: 'Hai 5.000 €, rischi l’1% e metti lo stop al 5%. Quanto puoi muovere?', a: ['250 €', '1.000 €', '5.000 €'], ok: 1, why: 'Accetti di perdere 50 €, l’1% di 5.000. Con 1.000 € in movimento, un calo del 5% ti fa perdere proprio 50 €.' },
   { id: 'testa', title: 'Gli errori che fanno perdere di più', min: 2, html: `
 <ul><li><b>Spostare lo stop</b> più lontano per non ammettere l’errore.</li><li><b>Raddoppiare dopo una perdita</b> per rifarsi subito.</li><li><b>Chiudere presto i guadagni</b> e lasciar correre le perdite.</li><li><b>Aumentare la leva</b> dopo qualche operazione fortunata.</li><li><b>Operare di continuo</b>: ogni operazione costa.</li></ul>
 <p>Tieni un diario, fissa una perdita massima giornaliera e fermati quando la raggiungi. Se senti il bisogno di recuperare a tutti i costi, o nascondi le perdite a chi ti sta vicino, fermati e parlane con qualcuno: il trading può creare dipendenza come il gioco d’azzardo.</p>`,
