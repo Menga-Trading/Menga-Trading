@@ -250,7 +250,9 @@ function followHtml(p, acts) {
   const steps = first ? [
     ['Calcolo quanto muovere', `Accetti di perdere ${loss} se il prezzo ti va contro del ${stopPct}%. ${loss} sono il ${stopPct}% di circa ${eur0(p.notional)}: è la cifra che muovo per te (l’esposizione).`],
     ['Blocco la garanzia', `Con leva ${p.lev} non servono tutti: ${eur0(p.notional)} diviso ${p.lev} fa ${eur0(p.margin)}. Li tengo fermi sul conto finché non esci (il margine).`],
-    [up ? 'Compro' : 'Vendo', `Entro al prezzo di ${P(p.entry)}. ${up ? 'Guadagni se da qui sale.' : 'Vendo senza possedere, per ricomprare dopo: guadagni se da qui scende.'} Se uscissi subito perderesti ${eur(-n)}: è lo spread, il costo per entrare.`],
+[up ? 'Compro al prezzo di adesso' : 'Vendo al prezzo di adesso', `In questo momento il mercato segna ${P(p.entry)}. Non l’ho scelto io: è il prezzo che c’è quando premi il pulsante, come il cartellino in un negozio. Non spendi ${P(p.entry)} €: ${up ? 'compro' : 'vendo'} solo una quota che vale ${eur0(p.notional)}.`],
+    ['Segno il punto di partenza', `${P(p.entry)} serve per misurare come va. ${up ? 'Se il prezzo sale sopra, guadagni. Se scende sotto, perdi.' : 'Hai venduto senza possedere e ricomprerai dopo: se il prezzo scende sotto, guadagni. Se sale sopra, perdi.'} Per esempio, una variazione dell’1% vale circa ${eur0(p.notional / 100)}.`],
+    ['Pago il costo per entrare', `Si compra a un prezzo un po’ più alto di quello a cui si vende. Questa differenza è lo spread: qui ${eur(-n)}. Per questo parti in leggera perdita.`],
     ['Metto le due uscite', `Una a ${P(p.stop)} per fermare la perdita (stop loss), una a ${P(p.take)} per incassare il guadagno (take profit). Da qui in poi le controllo io.`],
   ] : [
     ['Guardo il prezzo', `${prev ? `Prima era ${P(prev.x)}, adesso è ${P(x)}: è ${updown(x - prev.x)}.` : `Adesso è ${P(x)}.`} Tu hai puntato sul ${up ? 'rialzo' : 'ribasso'}${prev ? `, quindi oggi è andata ${(x - prev.x) * p.dir >= 0 ? 'dalla tua parte' : 'contro di te'}` : ''}.`],
