@@ -5,6 +5,7 @@ App in italiano per imparare il trading a leva con **soldi virtuali**. Nessun or
 - **Simula**: prova guidata a tre domande, oppure modalità completa con posizioni long e short a leva, stop loss, chiusura forzata e diario.
 - **Rischio**: quanto spesso una posizione viene chiusa d'ufficio al crescere della leva.
 - **Guida**: lezioni per chi parte da zero, con domande e glossario.
+- **Confronta**: investimenti dal più tranquillo al più rischioso, con fonti.
 - **Soldi veri**: cosa verificare prima di aprire un conto reale.
 
 ## Avvio
@@ -20,6 +21,7 @@ Non serve installare niente né compilare: sono file statici in `docs/`, la cart
 
 - `docs/js/engine.js`: mercato simulato, margine, costi, chiusure. Funzioni pure, coperte dai test.
 - `docs/js/guide.js` e `docs/js/guide-extra.js`: testi delle lezioni divisi in capitoli, glossario e fonti.
+- `docs/js/compare.js`: dati del confronto. Tassi e inflazione vanno aggiornati a mano.
 - `docs/js/app.js`: interfaccia. I dati restano nel browser (`localStorage`).
 
 ## Semplificazioni del simulatore

@@ -98,6 +98,7 @@ ${fig(line('M6 40L28 62L48 50L74 98L96 84L122 122L148 96L170 108L200 66L226 78L2
 <li><b>Titoli di Stato e conti deposito</b>: rendimento più basso e più prevedibile. Il prezzo dei titoli può scendere se vendi prima della scadenza.</li>
 <li><b>ETF su indici mondiali</b>: con una sola quota hai centinaia o migliaia di aziende e costi bassi. Può scendere molto, anche oltre il 30-50% nelle crisi peggiori, quindi serve tempo: si ragiona su dieci anni o più.</li>
 <li><b>Piano di accumulo (PAC)</b>: versi una cifra fissa ogni mese. Non devi indovinare il momento giusto.</li></ul>
+<p>Trovi rischi, rendimenti e tasse di ognuno nella sezione <a href="#confronta">Confronta</a>.</p>
 <p>La differenza principale: chi compra un ETF senza leva e il mercato scende può aspettare. Chi è a leva viene chiuso.</p>
 <p>Si possono anche separare le due cose: la gran parte dei risparmi in strumenti semplici, e una cifra piccola, che puoi perdere, per imparare il trading.</p>`,
     q: 'Cosa rende un PAC diverso dal trading?', a: ['Garantisce un guadagno', 'Non devi indovinare quando comprare', 'Usa una leva più bassa'], ok: 1, why: 'Compri a intervalli fissi, a prezzi alti e bassi. Il guadagno però non è garantito.' },

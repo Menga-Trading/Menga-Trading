@@ -20,6 +20,7 @@
   <a href="#simula"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/></svg>Simula</a>
   <a href="#rischio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Rischio</a>
   <a href="#guida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg>Guida</a>
+  <a href="#confronta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-5M12 20v-9M19 20V5"/></svg>Confronta</a>
   <a href="#soldi-veri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Soldi veri</a>
 </nav>
 
@@ -111,6 +112,30 @@
     <h2>Fonti</h2>
     <ul id="sources"></ul>
     <p class="hint">Regole controllate a dicembre 2026. Possono cambiare: verifica sempre sui siti ufficiali.</p>
+  </div>
+</section>
+
+<section id="v-confronta" hidden>
+  <div class="hero">
+    <h1>Nessun investimento è del tutto sicuro</h1>
+    <p class="lead">Più può rendere, più puoi perdere. Ecco quanto potrebbe restarti se va male, dal più tranquillo al più rischioso.</p>
+    <label class="field onhero" for="camount"><span>Se metti, in euro</span><input type="number" id="camount" inputmode="decimal" min="1" step="any" value="1000"></label>
+    <div id="cbars"></div>
+    <p class="small">Ogni barra è un caso brutto preciso, non il peggiore possibile. Tocca le schede sotto per vedere quale.</p>
+  </div>
+  <div class="page">
+    <h2>Uno per uno</h2>
+    <div id="coptions"></div>
+    <h2>Anche i soldi fermi perdono valore</h2>
+    <p id="cinfl"></p>
+    <h2>Parti da quando ti servono i soldi</h2>
+    <dl id="chor"></dl>
+    <h2>E la matematica?</h2>
+    <p>La matematica non trova l’investimento sicuro e non prevede il prezzo. Ti aiuta a sapere quanto rischi: quanto perdi se sbagli, quante volte devi avere ragione, quanto pesano costi e tasse. Lo vedi nella lezione <a href="#lezione-aspettativa">Indovinare spesso non basta</a>.</p>
+    <p class="verdict">Se qualcuno ti promette un rendimento alto e garantito, è quasi certamente una truffa.</p>
+    <h2>Fonti</h2>
+    <ul id="csources"></ul>
+    <p class="hint">Cifre controllate a <span id="cdate"></span>: tassi e inflazione cambiano. È un confronto per capire, non un consiglio su cosa comprare.</p>
   </div>
 </section>
 

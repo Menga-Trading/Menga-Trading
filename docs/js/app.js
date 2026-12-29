@@ -1,5 +1,6 @@
 import * as E from './engine.js';
 import { LESSONS, CHAPTERS, GLOSSARY, SOURCES, CHECKS } from './guide.js';
+import { OPTIONS, HORIZONS, COMPARE_SOURCES, CHECKED, afterYear } from './compare.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'menga.v1';
@@ -31,14 +32,14 @@ let toastTimer;
 function toast(text) { $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 6000); }
 
 // Navigazione
-const VIEWS = ['simula', 'rischio', 'guida', 'soldi-veri'];
+const VIEWS = ['simula', 'rischio', 'guida', 'confronta', 'soldi-veri'];
 function route() {
   const h = location.hash.slice(1), lesson = h.startsWith('lezione-') && $('l-' + h.slice(8));
   const v = lesson ? 'guida' : VIEWS.includes(h) ? h : 'simula';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   for (const a of $('tabs').children) a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (v !== 'simula') setPlaying(false);
-  ({ simula: renderSim, rischio: renderRisk, guida: renderGuide, 'soldi-veri': renderReady })[v]();
+  ({ simula: renderSim, rischio: renderRisk, guida: renderGuide, confronta: renderCompare, 'soldi-veri': renderReady })[v]();
   scrollTo(0, 0);
   if (lesson) { lesson.open = true; lesson.scrollIntoView(); }
 }
@@ -395,6 +396,20 @@ function renderGlossary() {
   $('glossary').innerHTML = hits.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('') || '<dd>Nessun termine trovato.</dd>';
 }
 $('gsearch').addEventListener('input', renderGlossary);
+
+// Confronto tra investimenti
+$('coptions').innerHTML = OPTIONS.map(o => `<details id="o-${o.id}"><summary>${o.name} <small>Rischio ${o.risk.toLowerCase()}</small></summary><p>${o.what}</p><dl class="stackrows"><dt>Quanto rende</dt><dd>${o.gives}</dd><dt>Il caso brutto</dt><dd>${o.bad}</dd><dt>Tasse</dt><dd>${o.tax}</dd></dl><p class="note">${o.warn}</p></details>`).join('');
+$('chor').innerHTML = HORIZONS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+$('csources').innerHTML = COMPARE_SOURCES.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('');
+$('cdate').textContent = CHECKED;
+if (app.ui.amount) $('camount').value = app.ui.amount;
+const SHORT = { deposito: 'Deposito', buoni: 'Buoni Poste', bot: 'BOT', btp: 'BTP', etf: 'ETF', azione: 'Una azione', leva: 'Leva' };
+function renderCompare() {
+  const v = Number($('camount').value), amount = v > 0 ? v : 1000, y = afterYear(amount, 0.04);
+  $('cbars').innerHTML = OPTIONS.map(o => bar(SHORT[o.id], o.worst === 1 && o.id === 'deposito' ? Math.min(1, 100000 / amount) : o.worst, eur0(o.id === 'deposito' ? Math.min(amount, 100000) : amount * o.worst), o.worst === 0 ? '#ff9a88' : '')).join('');
+  $('cinfl').textContent = `A novembre 2026 i prezzi in Italia erano più alti del 5,4% rispetto a un anno prima. Se continuasse così, tra un anno per comprare quello che oggi costa ${eur0(amount)} ti servirebbero ${eur0(y.needed)}. Con un conto deposito al 4% lordo, tolti tasse e bollo, ne avresti ${eur0(y.have)}. La cifra non scende, ma compri un po’ meno.`;
+}
+$('camount').addEventListener('input', e => { app.ui.amount = e.target.value; renderCompare(); save(); });
 
 // Soldi veri
 $('manual').innerHTML = CHECKS.map(([id, t]) => `<label for="c-${id}"><input type="checkbox" id="c-${id}">${t}</label>`).join('');

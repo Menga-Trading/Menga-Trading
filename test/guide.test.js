@@ -13,3 +13,10 @@ test('glossario senza doppioni e fonti con indirizzo', () => {
   assert.equal(new Set(GLOSSARY.map(g => g[0])).size, GLOSSARY.length);
   for (const s of SOURCES) assert.ok(s[1].startsWith('https://'));
 });
+test('confronto: ordinato dal caso meno brutto al più brutto e inflazione calcolata bene', async () => {
+  const { OPTIONS, afterYear } = await import('../docs/js/compare.js');
+  for (let i = 1; i < OPTIONS.length; i++) assert.ok(OPTIONS[i].worst <= OPTIONS[i - 1].worst);
+  const y = afterYear(1000, 0.04);
+  assert.equal(Math.round(y.needed), 1054);
+  assert.equal(Math.round(y.have), 1028);
+});
