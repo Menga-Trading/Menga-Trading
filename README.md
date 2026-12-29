@@ -2,7 +2,7 @@
 
 App in italiano per imparare il trading a leva con **soldi virtuali**. Nessun ordine reale, nessun broker collegato, prezzi generati al computer.
 
-- **Simula**: conto virtuale, posizioni long e short a leva, stop loss, chiusura forzata, diario.
+- **Simula**: prova guidata a tre domande, oppure modalità completa con posizioni long e short a leva, stop loss, chiusura forzata e diario.
 - **Rischio**: quanto spesso una posizione viene chiusa d'ufficio al crescere della leva.
 - **Guida**: lezioni per chi parte da zero, con domande e glossario.
 - **Soldi veri**: cosa verificare prima di aprire un conto reale.

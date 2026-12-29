@@ -151,3 +151,10 @@ export function forcedShare(id, lev, days = 20, paths = 400, seed = 7) {
   }
   return hit / paths;
 }
+
+/** Ordine semplice per la prova guidata: dalla cifra che si accetta di perdere ricava margine, stop e obiettivo. */
+export function guidedOrder(id, dir, loss) {
+  const m = market(id), lev = Math.min(5, m.max);
+  const stop = Math.round((m.vol / Math.sqrt(252)) * 2 * 1000) / 10; // circa due giornate tipiche
+  return { market: id, dir, lev, stop, take: stop * 2, margin: Math.round(loss / (stop / 100) / lev) };
+}

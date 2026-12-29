@@ -25,6 +25,8 @@
 
 <main>
 <section id="v-simula" hidden>
+  <div class="page modes"><div class="seg" id="modes" role="group" aria-label="Modalità"><button data-mode="guidata">Prova guidata</button><button data-mode="completa">Completa</button></div></div>
+  <div class="page" id="guided" aria-live="polite"></div>
   <div class="hero">
     <dl class="figures">
       <div><dt>Capitale</dt><dd id="equity"></dd></div>
@@ -64,8 +66,8 @@
     </form>
 
     <div>
-      <h2>Posizioni aperte</h2>
-      <div id="positions"></div>
+      <div id="posbox"><h2>Posizioni aperte</h2>
+      <div id="positions"></div></div>
       <h2>Diario</h2>
       <div id="journal"></div>
       <button id="reset">Ricomincia da 10.000 €</button>

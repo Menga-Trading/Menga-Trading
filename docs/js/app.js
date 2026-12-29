@@ -6,6 +6,7 @@ const KEY = 'menga.v1';
 const nf = (d, o) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always', ...o });
 const clean = n => (Math.abs(n) < 0.005 ? 0 : n);
 const eur = n => nf(2, { style: 'currency', currency: 'EUR' }).format(clean(n));
+const eur0 = n => nf(0, { style: 'currency', currency: 'EUR' }).format(n);
 const signed = n => nf(2, { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' }).format(clean(n));
 const pct = (n, d = 1) => nf(d).format(n * 100) + '%';
 const spct = n => nf(2, { signDisplay: 'exceptZero' }).format(n * 100) + '%';
@@ -42,7 +43,7 @@ function route() {
 
 // Simulatore
 $('markets').innerHTML = E.MARKETS.map(m => `<button data-m="${m.id}">${m.name}</button>`).join('');
-function renderSim() { renderAccount(); renderMarket(); renderPreview(); renderPositions(); renderJournal(); }
+function renderSim() { renderMode(); renderAccount(); renderMarket(); renderPreview(); renderPositions(); renderJournal(); }
 function renderAccount() {
   const s = app.sim, eq = E.equity(s), r = eq - E.START_BALANCE;
   $('equity').textContent = eur(eq);
@@ -159,10 +160,10 @@ function setPlaying(on) {
 function advance(n) {
   const out = [];
   for (let i = 0; i < n; i++) out.push(...E.step(app.sim));
-  save(); renderAccount(); renderMarket(); renderPreview(); renderPositions();
+  save(); renderAccount(); renderMarket(); renderPreview(); renderPositions(); renderMode();
   if (out.length) {
     renderJournal();
-    toast(out.map(c => `${E.market(c.market).name}: ${REASON[c.reason].toLowerCase()}, ${signed(c.net)}.`).join(' '));
+    if (!guided() || out.some(c => c.id !== app.ui.gid)) toast(out.map(c => `${E.market(c.market).name}: ${REASON[c.reason].toLowerCase()}, ${signed(c.net)}.`).join(' '));
   }
 }
 $('play').addEventListener('click', () => setPlaying(!timer));
@@ -201,7 +202,81 @@ function renderJournal() {
 let armed = false;
 $('reset').addEventListener('click', () => {
   if (!armed) { armed = true; $('reset').textContent = 'Tocca ancora per cancellare conto e diario'; setTimeout(() => { armed = false; $('reset').textContent = 'Ricomincia da 10.000 €'; }, 4000); return; }
-  setPlaying(false); app.sim = E.newState(seed()); save(); renderSim(); toast('Nuovo conto virtuale da 10.000 €.');
+  setPlaying(false); app.sim = E.newState(seed()); app.ui.gid = null; app.ui.gstep = 1; save(); renderSim(); toast('Nuovo conto virtuale da 10.000 €.');
+});
+
+// Prova guidata: una domanda alla volta
+const LOOK = {
+  eurusd: ['l’euro contro il dollaro', 'Si muove poco'], oro: ['l’oro', 'Si muove abbastanza'], indice: ['l’indice delle grandi aziende USA', 'Si muove abbastanza'],
+  petrolio: ['il petrolio', 'Si muove molto'], azione: ['una singola azione', 'Si muove molto'], bitcoin: ['il bitcoin', 'Si muove moltissimo'],
+};
+const guided = () => app.ui.mode !== 'completa';
+function renderMode() {
+  const g = guided(), s = app.sim;
+  $('v-simula').classList.toggle('guided', g);
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', (b.dataset.mode === 'guidata') === g);
+  $('guided').hidden = !g;
+  $('posbox').hidden = g && s.positions.every(p => p.id === app.ui.gid);
+  if (g) $('guided').innerHTML = guidedHtml();
+}
+function guidedHtml() {
+  const u = app.ui, s = app.sim, open = s.positions.find(p => p.id === u.gid), done = s.closed.find(c => c.id === u.gid);
+  const acts = a => `<div class="acts">${a}</div>`, back = '<button data-a="back">Indietro</button>';
+  const choice = (list, key) => `<div class="choice">${list.map(([v, a, b]) => `<button data-a="${key}" data-v="${v}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>`;
+  if (open) return followHtml(open, acts);
+  if (done) return resultHtml(done, acts);
+  const step = u.gstep ?? 1, what = LOOK[u.market][0], dir = u.gdir > 0 ? 'salga' : 'scenda';
+  if (step === 1) return `<p class="step">Domanda 1 di 3</p><h2>Su cosa vuoi provare?</h2><p>Se non sai scegliere, prendi l’indice: segue tante aziende insieme.</p>${choice(E.MARKETS.map(m => [m.id, m.name, LOOK[m.id][1]]), 'market')}`;
+  if (step === 2) return `<p class="step">Domanda 2 di 3</p><h2>Secondo te il prezzo salirà o scenderà?</h2><p>Stai guardando ${what}. Nessuno sa la risposta e qui i prezzi sono casuali: scegli e vediamo cosa succede.</p>${choice([[1, 'Salirà', 'Si chiama andare long'], [-1, 'Scenderà', 'Si chiama andare short']], 'dir')}${acts(back)}`;
+  if (step === 3) return `<p class="step">Domanda 3 di 3</p><h2>Se sbagli, quanto accetti di perdere?</h2><p>Hai ${eur(E.equity(s))} virtuali. L’app chiuderà da sola più o meno a questa perdita.</p>${choice([[50, '50 €', 'Molto prudente'], [100, '100 €', 'Consigliato'], [200, '200 €', 'Più rischioso']], 'loss')}${acts(back)}`;
+  const o = E.guidedOrder(u.market, u.gdir, u.gloss), v = E.preview(s, o);
+  if (v.errors.length) return `<h2>Non bastano i soldi virtuali</h2><p>Scegli una perdita più piccola, oppure ricomincia da 10.000 € con il pulsante in fondo.</p>${acts(back)}`;
+  return `<p class="step">Riepilogo</p><h2>Punti sul fatto che ${what} ${dir}</h2>
+    <ul><li>Se il prezzo ${u.gdir > 0 ? 'scende' : 'sale'} (${u.gdir > 0 ? '-' : '+'}${nf(1).format(o.stop)}%), esci e perdi circa <b>${eur0(v.stopLoss)}</b>. È lo stop loss.</li>
+    <li>Se ${u.gdir > 0 ? 'sale' : 'scende'} (${u.gdir > 0 ? '+' : '-'}${nf(1).format(o.take)}%), esci e guadagni circa <b>${eur0(v.stopLoss * 2)}</b>. È il take profit.</li>
+    <li>L’app blocca ${eur(o.margin)} del tuo conto come garanzia (il margine) e con leva ${o.lev} ne muove ${eur(v.notional)}.</li></ul>
+    ${acts('<button class="main" data-a="open">Inizia la prova</button>' + back)}`;
+}
+function followHtml(p, acts) {
+  const s = app.sim, n = E.pnl(s, p) - p.nights, x = E.exitPrice(s, p), move = x / p.entry - 1;
+  const at = Math.max(0, Math.min(1, (x - p.stop) / (p.take - p.stop))) * 100, days = Math.floor((s.t - p.opened) / E.STEPS_PER_DAY);
+  const first = s.t === p.opened;
+  const text = first ? `Sei dentro. Parti con ${eur(-n)} di perdita: è lo spread, il costo per entrare. Ora fai passare un giorno.`
+    : `Da quando sei entrato il prezzo è ${move >= 0 ? 'salito' : 'sceso'} (${spct(move)}). Tu avevi puntato sul ${p.dir > 0 ? 'rialzo' : 'ribasso'}, quindi ${n >= 0 ? 'per ora guadagni' : 'per ora perdi'}.`;
+  return `<p class="step">${first ? 'Prova iniziata' : `${days} ${days === 1 ? 'giorno passato' : 'giorni passati'}`}</p><h2>${first ? 'La tua posizione è aperta' : `${n >= 0 ? 'Stai guadagnando' : 'Stai perdendo'} <span class="${tone(n)}">${eur(Math.abs(n))}</span>`}</h2><p>${text}</p>
+    <div class="gauge"><div><u style="left:33.3%"></u><i style="left:${at.toFixed(1)}%"></i></div><p><span>Esci in perdita<br>circa ${eur0(-Math.abs(p.notional * (p.stop / p.entry - 1)))}</span><span style="text-align:right">Esci in guadagno<br>circa +${eur0(Math.abs(p.notional * (p.take / p.entry - 1)))}</span></p></div>
+    <p>Il pallino è il prezzo di adesso, la tacca è dove sei entrato. Se tocca un estremo, l’app chiude da sola.</p>
+    ${acts('<button class="main" data-a="day">Fai passare un giorno</button><button data-a="close">Esci adesso</button>')}`;
+}
+function resultHtml(c, acts) {
+  const won = c.net > 0, planned = app.ui.gloss;
+  const why = c.reason === 'stop' ? (-(c.net + c.costs) > planned * 1.05 ? `Il prezzo è andato contro di te e ha superato lo stop con un salto, quindi hai perso un po’ più dei ${eur0(planned)} previsti. Succede anche nei mercati veri.` : `Il prezzo è andato contro di te e lo stop ti ha fatto uscire vicino ai ${eur0(planned)} che avevi deciso. Lo stop ha fatto il suo lavoro.`)
+    : c.reason === 'take' ? 'Il prezzo è andato dalla tua parte fino all’obiettivo e l’app ha chiuso da sola. Qui è stato un caso: non vuol dire che la prossima andrà uguale.'
+    : c.reason === 'forzata' ? 'Il conto non bastava più a garantire la posizione, quindi è stata chiusa d’ufficio.'
+    : won ? 'Sei uscito prima dell’obiettivo e hai tenuto quello che c’era.' : 'Sei uscito prima dello stop, quindi hai perso meno del massimo che avevi deciso.';
+  return `<p class="step">Prova finita</p><h2>${won ? 'Hai guadagnato' : 'Hai perso'} <span class="${tone(c.net)}">${eur(Math.abs(c.net))}</span> virtuali</h2><p>${why}</p>
+    <p>Il risultato comprende già ${eur(c.costs)} di costi: lo spread e gli interessi di ogni notte.</p>${acts('<button class="main" data-a="again">Fai un’altra prova</button>')}`;
+}
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setPlaying(false); app.ui.mode = b.dataset.mode; save(); renderSim();
+});
+$('guided').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const u = app.ui, v = b.dataset.v, a = b.dataset.a;
+  if (a === 'day') { advance(E.STEPS_PER_DAY); $('guided').querySelector('button.main')?.focus({ preventScroll: true }); return; }
+  if (a === 'market') { u.market = v; u.gstep = 2; fillTicket(); }
+  if (a === 'dir') { u.gdir = Number(v); u.gstep = 3; }
+  if (a === 'loss') { u.gloss = Number(v); u.gstep = 4; }
+  if (a === 'back') u.gstep = Math.max(1, (u.gstep ?? 1) - 1);
+  if (a === 'again') { u.gid = null; u.gstep = 1; }
+  if (a === 'close') E.close(app.sim, u.gid);
+  if (a === 'open') {
+    const errors = E.open(app.sim, E.guidedOrder(u.market, u.gdir, u.gloss));
+    if (errors.length) return toast(errors[0]);
+    u.gid = app.sim.positions.at(-1).id;
+  }
+  save(); renderSim(); scrollTo(0, 0);
 });
 
 // Rischio

@@ -93,3 +93,11 @@ test('più leva, più chiusure forzate', () => {
   for (let i = 1; i < x.length; i++) assert.ok(x[i] >= x[i - 1]);
   assert.ok(x[4] > 0.3 && x[4] < 0.65, String(x[4]));
 });
+test('prova guidata: ordine valido e perdita vicina a quella scelta', () => {
+  for (const m of E.MARKETS) for (const dir of [1, -1]) for (const loss of [50, 100, 200]) {
+    const s = E.newState(3), o = E.guidedOrder(m.id, dir, loss), v = E.preview(s, o);
+    assert.deepEqual(v.errors, [], `${m.id} ${loss}`);
+    near(v.stopLoss, loss, 0.5);
+    assert.ok(v.forced > o.stop / 100);
+  }
+});
