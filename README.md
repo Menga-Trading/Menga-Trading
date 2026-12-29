@@ -1,0 +1,32 @@
+# Menga Trading
+
+App in italiano per imparare il trading a leva con **soldi virtuali**. Nessun ordine reale, nessun broker collegato, prezzi generati al computer.
+
+- **Simula**: conto virtuale, posizioni long e short a leva, stop loss, chiusura forzata, diario.
+- **Rischio**: quanto spesso una posizione viene chiusa d'ufficio al crescere della leva.
+- **Guida**: lezioni per chi parte da zero, con domande e glossario.
+- **Soldi veri**: cosa verificare prima di aprire un conto reale.
+
+## Avvio
+
+```
+npm start   # http://localhost:8080
+npm test    # richiede Node 22 o successivo
+```
+
+Non serve installare niente né compilare: sono file statici in `docs/`, la cartella che GitHub Pages pubblica.
+
+## Struttura
+
+- `docs/js/engine.js`: mercato simulato, margine, costi, chiusure. Funzioni pure, coperte dai test.
+- `docs/js/guide.js`: testi delle lezioni, glossario e fonti.
+- `docs/js/app.js`: interfaccia. I dati restano nel browser (`localStorage`).
+
+## Semplificazioni del simulatore
+
+- I prezzi sono una passeggiata casuale senza tendenza: non prevedono il mercato vero.
+- Spread e costi notturni sono valori di esempio, uguali per long e short.
+- Il cambio di valuta non è calcolato: guadagni e perdite sono in euro.
+- Il margine richiesto è esposizione diviso leva scelta. La chiusura forzata scatta quando il capitale scende al 50% del margine impegnato.
+
+L'app è uno strumento didattico, non una consulenza finanziaria.
