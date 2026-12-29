@@ -19,7 +19,7 @@ Non serve installare niente né compilare: sono file statici in `docs/`, la cart
 ## Struttura
 
 - `docs/js/engine.js`: mercato simulato, margine, costi, chiusure. Funzioni pure, coperte dai test.
-- `docs/js/guide.js`: testi delle lezioni, glossario e fonti.
+- `docs/js/guide.js` e `docs/js/guide-extra.js`: testi delle lezioni divisi in capitoli, glossario e fonti.
 - `docs/js/app.js`: interfaccia. I dati restano nel browser (`localStorage`).
 
 ## Semplificazioni del simulatore

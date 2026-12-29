@@ -1,5 +1,5 @@
 import * as E from './engine.js';
-import { LESSONS, GLOSSARY, SOURCES, CHECKS } from './guide.js';
+import { LESSONS, CHAPTERS, GLOSSARY, SOURCES, CHECKS } from './guide.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'menga.v1';
@@ -33,12 +33,14 @@ function toast(text) { $('toast').textContent = text; clearTimeout(toastTimer); 
 // Navigazione
 const VIEWS = ['simula', 'rischio', 'guida', 'soldi-veri'];
 function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'simula';
+  const h = location.hash.slice(1), lesson = h.startsWith('lezione-') && $('l-' + h.slice(8));
+  const v = lesson ? 'guida' : VIEWS.includes(h) ? h : 'simula';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   for (const a of $('tabs').children) a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (v !== 'simula') setPlaying(false);
   ({ simula: renderSim, rischio: renderRisk, guida: renderGuide, 'soldi-veri': renderReady })[v]();
   scrollTo(0, 0);
+  if (lesson) { lesson.open = true; lesson.scrollIntoView(); }
 }
 
 // Simulatore
@@ -227,7 +229,7 @@ function guidedHtml() {
   if (done) return resultHtml(done, acts);
   const step = u.gstep ?? 1, what = LOOK[u.market][0], dir = u.gdir > 0 ? 'salga' : 'scenda';
   if (step === 1) return `<p class="step">Domanda 1 di 3</p><h2>Su cosa vuoi provare?</h2><p>Se non sai scegliere, prendi l’indice: segue tante aziende insieme.</p>${choice(E.MARKETS.map(m => [m.id, m.name, LOOK[m.id][1]]), 'market')}`;
-  if (step === 2) return `<p class="step">Domanda 2 di 3</p><h2>Secondo te il prezzo salirà o scenderà?</h2><p>Stai guardando ${what}. Nessuno sa la risposta e qui i prezzi sono casuali: scegli e vediamo cosa succede.</p>${choice([[1, 'Salirà', 'Si chiama andare long'], [-1, 'Scenderà', 'Si chiama andare short']], 'dir')}${acts(back)}`;
+  if (step === 2) return `<p class="step">Domanda 2 di 3</p><h2>Secondo te il prezzo salirà o scenderà?</h2><p>Stai guardando ${what}. Nessuno sa la risposta e qui i prezzi sono casuali: scegli e vediamo cosa succede. Con i mercati veri <a href="#lezione-prevedere">si prova a capirlo così</a>.</p>${choice([[1, 'Salirà', 'Si chiama andare long'], [-1, 'Scenderà', 'Si chiama andare short']], 'dir')}${acts(back)}`;
   if (step === 3) return `<p class="step">Domanda 3 di 3</p><h2>Se sbagli, quanto accetti di perdere?</h2><p>Hai ${eur(E.equity(s))} virtuali. L’app chiuderà da sola più o meno a questa perdita.</p>${choice([[50, '50 €', 'Molto prudente'], [100, '100 €', 'Consigliato'], [200, '200 €', 'Più rischioso']], 'loss')}${acts(back)}`;
   const o = E.guidedOrder(u.market, u.gdir, u.gloss), v = E.preview(s, o);
   if (v.errors.length) return `<h2>Non bastano i soldi virtuali</h2><p>Scegli una perdita più piccola, oppure ricomincia da 10.000 € con il pulsante in fondo.</p>${acts(back)}`;
@@ -340,13 +342,15 @@ $('rlev').addEventListener('input', renderMove); $('rmove').addEventListener('in
 $('recover').innerHTML = [10, 25, 50, 75].map(l => { const g = l / (100 - l); return bar(`Perdi ${l}%`, g / 3, `serve +${nf(0).format(g * 100)}%`); }).join('');
 
 // Guida
-$('lessons').innerHTML = LESSONS.map(l => `<details id="l-${l.id}"><summary>${l.title} <small id="done-${l.id}"></small></summary>${l.html}<div class="quiz" data-l="${l.id}"><b>${l.q}</b>${l.a.map((a, i) => `<button data-i="${i}">${a}</button>`).join('')}<p aria-live="polite"></p></div></details>`).join('');
+const lessonHtml = l => `<details id="l-${l.id}"><summary>${l.title} <small id="done-${l.id}"></small></summary>${l.html}<div class="quiz" data-l="${l.id}"><b>${l.q}</b>${l.a.map((a, i) => `<button data-i="${i}">${a}</button>`).join('')}<p aria-live="polite"></p></div></details>`;
+$('lessons').innerHTML = CHAPTERS.map(([name, ids], i) => `<h2>${name} <small id="ch-${i}"></small></h2>${ids.map(id => lessonHtml(LESSONS.find(l => l.id === id))).join('')}${ids.includes('prevedere') ? '<details id="l-esercizio"><summary>Esercizio: prova a indovinare <small>10 grafici</small></summary><div id="game"></div></details>' : ''}`).join('');
 $('sources').innerHTML = SOURCES.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('');
 const doneCount = () => LESSONS.filter(l => app.quiz[l.id]).length;
 function renderGuide() {
   const n = doneCount();
   $('progress').textContent = n === LESSONS.length ? 'Hai completato tutte le lezioni. Ora allenati nel simulatore.' : `${n} ${n === 1 ? "lezione completata" : "lezioni completate"} su ${LESSONS.length}. Ogni lezione finisce con una domanda.`;
   $('meter').style.width = (n / LESSONS.length) * 100 + '%';
+  CHAPTERS.forEach(([, ids], i) => { $('ch-' + i).textContent = `${ids.filter(id => app.quiz[id]).length} su ${ids.length}`; });
   for (const l of LESSONS) $('done-' + l.id).textContent = app.quiz[l.id] ? 'completata' : `${l.min} min`;
 }
 $('lessons').addEventListener('click', e => {
@@ -356,6 +360,35 @@ $('lessons').addEventListener('click', e => {
   p.textContent = right ? `Giusto. ${l.why}` : 'Non è questa. Rileggi la lezione e riprova.';
   p.className = right ? 'up' : 'down';
   if (right) { app.quiz[l.id] = true; save(); renderGuide(); }
+});
+// Esercizio: grafici casuali, si prova a indovinare il seguito
+const ROUNDS = 10;
+let game = null;
+function newRound(g) {
+  const s = { rng: seed() }, data = [100];
+  while (data.length < 81) data.push(E.nextPrice(s, data.at(-1), 0.25));
+  return { n: g?.n ?? 0, hit: g?.hit ?? 0, data, guess: null };
+}
+function renderGame() {
+  const { n, hit, data, guess } = game, done = guess !== null, last = done && n === ROUNDS;
+  const view = done ? data : data.slice(0, 61), lo = Math.min(...data), hi = Math.max(...data);
+  const at = (p, i) => `${(6 + i * 3.85).toFixed(1)} ${(140 - ((p - lo) / (hi - lo)) * 125).toFixed(1)}`;
+  const path = a => a.map(([p, i], k) => (k ? 'L' : 'M') + at(p, i)).join('');
+  const all = view.map((p, i) => [p, i]), up = data[80] > data[60], right = done && (guess > 0) === up;
+  const verdict = hit >= 7 ? 'Sembra bravura, ma è fortuna: con prezzi casuali 7 o più risposte giuste capitano a circa 17 persone su 100.' : hit <= 3 ? 'È andata male, ma non vuol dire niente: con prezzi casuali 3 o meno risposte giuste capitano a circa 17 persone su 100.' : 'È quello che ci si aspetta tirando a caso: circa 5 su 10.';
+  $('game').innerHTML = `<p>${done ? (right ? 'Giusto' : 'Sbagliato') + `: il prezzo è ${up ? 'salito' : 'sceso'}.` : 'Guarda il grafico, cerca trend, supporti e resistenze, poi scegli: da qui sale o scende?'}</p>
+    <figure><svg viewBox="0 0 320 150" role="img" aria-label="Grafico casuale numero ${done ? n : n + 1}"><path class="p" d="${path(all.slice(0, 61))}"/>${done ? `<path class="${up ? 'gu' : 'gd'}" d="${path(all.slice(60))}"/>` : ''}<path class="d" d="M${at(data[60], 60).split(' ')[0]} 8V144"/></svg></figure>
+    <p class="hint">Grafico ${done ? n : n + 1} di ${ROUNDS}. Giuste finora: ${hit}.</p>
+    ${last ? `<p class="verdict">${hit} su ${ROUNDS}. ${verdict}</p><p>Questi grafici sono generati a caso, eppure trend e figure sembrano veri. Nei mercati reali distinguere un segnale da una coincidenza è altrettanto difficile: per questo servono lo stop e una cifra piccola.</p>` : ''}
+    <div class="gbtn">${done ? `<button class="main" data-g="${last ? 'again' : 'next'}">${last ? 'Ricomincia' : 'Prossimo grafico'}</button>` : '<button data-g="1">Sale</button><button data-g="-1">Scende</button>'}</div>`;
+}
+game = newRound(); renderGame();
+$('game').addEventListener('click', e => {
+  const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
+  if (g === 'next') game = newRound(game);
+  else if (g === 'again') game = newRound();
+  else { game.guess = Number(g); game.n++; if ((game.guess > 0) === (game.data[80] > game.data[60])) game.hit++; }
+  renderGame(); $('game').querySelector('[data-g]').focus({ preventScroll: true });
 });
 function renderGlossary() {
   const q = $('gsearch').value.trim().toLowerCase(), hits = GLOSSARY.filter(g => g.join(' ').toLowerCase().includes(q));

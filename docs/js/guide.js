@@ -1,5 +1,8 @@
+import { EXTRA, CHAPTERS, EXTRA_GLOSSARY, EXTRA_SOURCES } from './guide-extra.js';
+export { CHAPTERS };
+
 // Testi della guida. q: domanda, a: risposte, ok: indice di quella giusta, why: spiegazione.
-export const LESSONS = [
+const BASE = [
   { id: 'base', title: 'Investire e fare trading sono due cose diverse', min: 2, html: `
 <p><b>Investire</b> vuol dire comprare qualcosa e tenerlo per anni, contando sulla crescita delle aziende o sugli interessi. <b>Fare trading</b> vuol dire scommettere su movimenti di prezzo in giorni, ore o minuti.</p>
 <p>Con i derivati, per ogni euro che guadagni qualcuno lo perde, e su ogni operazione paghi dei costi. Per questo la maggioranza di chi inizia chiude in perdita.</p>
@@ -18,6 +21,7 @@ export const LESSONS = [
   { id: 'leva', title: 'La leva moltiplica guadagni e perdite', min: 3, html: `
 <p>Con la leva muovi più soldi di quelli che metti. Metti 100 € con leva 10 e ne muovi 1.000: questa cifra si chiama <b>esposizione</b>.</p>
 <p>Se il prezzo sale del 2%, guadagni 20 €, cioè il 20% di quello che hai messo. Se scende del 2%, perdi 20 €. La leva non rende un’idea più giusta: rende solo più grande il risultato.</p>
+<table><tr><th>Metti 100 €</th><th>Prezzo +2%</th><th>Prezzo −2%</th></tr><tr><td>Senza leva</td><td>+2 €</td><td>−2 €</td></tr><tr><td>Leva 5</td><td>+10 €</td><td>−10 €</td></tr><tr><td>Leva 10</td><td>+20 €</td><td>−20 €</td></tr><tr><td>Leva 20</td><td>+40 €</td><td>−40 €</td></tr></table>
 <p>Conta anche il tempo. Senza leva puoi aspettare che un ribasso passi. Con leva 20 un movimento contrario del 2,5% ti toglie già metà del margine, e il mercato può farlo in un giorno qualsiasi.</p>`,
     q: 'Metti 200 € con leva 5 e il prezzo scende del 4%. Quanto perdi?', a: ['8 €', '40 €', '200 €'], ok: 1, why: 'Muovi 1.000 €. Il 4% di 1.000 è 40 €, cioè il 20% dei tuoi 200 €.' },
   { id: 'margine', title: 'Margine e chiusura forzata', min: 3, html: `
@@ -27,6 +31,7 @@ export const LESSONS = [
     q: 'Hai 1.000 € sul conto, tutti usati come margine. Quando scatta la chiusura forzata?', a: ['Quando il capitale arriva a 500 €', 'Quando il capitale arriva a zero', 'Mai, se non tocco nulla'], ok: 0, why: 'La soglia è il 50% del margine richiesto. Qui sono 500 €.' },
   { id: 'direzione', title: 'Long e short: rialzo e ribasso', min: 2, html: `
 <p><b>Long</b>: guadagni se il prezzo sale. <b>Short</b>: guadagni se il prezzo scende.</p>
+<p>Vendere una cosa che non hai sembra strano. Funziona così: il broker te la “presta”, tu la vendi a 100, il prezzo scende a 90, la ricompri a 90 e la restituisci. Ti restano 10. Se invece sale a 110, per restituirla spendi 10 in più di quanto avevi incassato. Con i CFD succede tutto in automatico.</p>
 <p>Nello short la perdita non ha un tetto naturale, perché un prezzo può scendere al massimo fino a zero ma può salire senza limite. Per questo uno short senza stop loss è particolarmente rischioso.</p>`,
     q: 'Sei short sul petrolio e il prezzo sale. Cosa succede?', a: ['Guadagno', 'Perdo', 'Niente'], ok: 1, why: 'Lo short punta sul ribasso. Se il prezzo sale, perdi.' },
   { id: 'strumenti', title: 'Gli strumenti per usare la leva', min: 4, html: `
@@ -75,6 +80,8 @@ export const LESSONS = [
     q: 'Usi un broker estero che non trattiene le tasse. Chi le dichiara?', a: ['Il broker', 'Io', 'Nessuno, se il conto è all’estero'], ok: 1, why: 'Nel regime dichiarativo tocca a te, compreso il quadro RW per il conto estero.' },
 ];
 
+export const LESSONS = CHAPTERS.flatMap(c => c[1]).map(id => [...BASE, ...EXTRA].find(l => l.id === id));
+
 export const GLOSSARY = [
   ['Broker', 'Società autorizzata che esegue i tuoi ordini e tiene il tuo conto.'],
   ['Capitale', 'Saldo del conto più o meno i risultati delle posizioni aperte.'],
@@ -98,9 +105,11 @@ export const GLOSSARY = [
   ['Stop loss', 'Ordine che chiude la posizione quando la perdita arriva al livello scelto.'],
   ['Take profit', 'Ordine che chiude la posizione quando il guadagno arriva al livello scelto.'],
   ['Volatilità', 'Quanto oscilla un prezzo. Più è alta, meno leva è prudente usare.'],
-];
+  ...EXTRA_GLOSSARY,
+].sort((a, b) => a[0].localeCompare(b[0], 'it'));
 
 export const SOURCES = [
+  ...EXTRA_SOURCES,
   ['ESMA, comunicato del 27 marzo 2018: limiti di leva e conti in perdita', 'https://www.dirittobancario.it/wp-content/uploads/sites/default/files/allegati/comunicato_stampa_esma_27_marzo_2018.pdf'],
   ['ESMA, dichiarazione del 24 febbraio 2026: derivati e regole sui CFD', 'https://www.dirittobancario.it/wp-content/uploads/2026/02/Dichiarazione-ESMA-24-febbraio-2026-ESMA35-243228190-8024.pdf'],
   ['CONSOB, delibera 20976 del 20 giugno 2019 sui CFD', 'https://www.consob.it/web/consob-and-its-activities/-/consob-resolution-no.-20976-of-june-20-2019-'],
